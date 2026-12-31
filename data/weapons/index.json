@@ -1,1 +1,10 @@
-
+{
+  "items": [
+    {
+      "id": "potroshitel",
+      "name": "Потрошитель",
+      "rarity": "relic",
+      "image": "1DYoYfGzAWJ6lyJ4Y0odrMJN6vDG5_N2f"
+    }
+  ]
+}
