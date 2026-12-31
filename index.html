@@ -9,65 +9,21 @@
   <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
-  <a class="skip-link" href="#app">К содержимому</a>
-
   <header class="topbar">
-    <button id="burgerBtn" class="icon-btn" aria-label="Меню" aria-controls="drawer" aria-expanded="false">☰</button>
+    <button id="burgerBtn" class="icon-btn" aria-label="Меню" aria-expanded="false">☰</button>
     <a class="brand" href="#/">Crossout Mobile Wiki</a>
-    <a class="icon-btn" href="#/" aria-label="На главный экран" title="На главный экран">⌂</a>
+    <a class="icon-btn" href="#/" aria-label="На главный экран">⌂</a>
   </header>
 
-  <nav id="drawer" class="drawer" hidden aria-label="Главное меню">
+  <nav id="drawer" class="drawer" aria-label="Главное меню">
     <div class="drawer-section" id="drawerSections"></div>
     <div class="drawer-divider"></div>
     <a href="#/">На главный экран</a>
-    <button type="button" data-open-support>Техподдержка</button>
-    <button type="button" data-open-author>Поддержать автора</button>
+    <a href="#support">Техподдержка</a>
+    <a href="#author">Поддержать автора</a>
   </nav>
 
-  <div id="drawerBackdrop" class="drawer-backdrop" hidden></div>
-
   <main id="app" class="app"></main>
-
-  <div id="supportModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="supportTitle">
-    <div class="modal-box">
-      <div class="modal-head">
-        <h2 id="supportTitle">Техподдержка</h2>
-        <button type="button" class="icon-btn" data-close-support aria-label="Закрыть">✕</button>
-      </div>
-      <form id="supportForm" autocomplete="off">
-        <label class="field">
-          <span>Ник / контакт <small class="muted">(необязательно)</small></span>
-          <input name="contact" maxlength="64" inputmode="text">
-        </label>
-        <label class="field">
-          <span>Сообщение</span>
-          <textarea name="message" maxlength="1000" rows="5" required></textarea>
-        </label>
-        <div class="form-actions">
-          <button type="submit" class="btn btn-accent">Отправить</button>
-          <button type="button" class="btn" data-close-support>Закрыть</button>
-        </div>
-      </form>
-      <p id="supportStatus" class="muted small" role="status" aria-live="polite"></p>
-    </div>
-  </div>
-
-  <div id="authorModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="authorTitle">
-    <div class="modal-box">
-      <div class="modal-head">
-        <h2 id="authorTitle">Поддержать автора</h2>
-        <button type="button" class="icon-btn" data-close-author aria-label="Закрыть">✕</button>
-      </div>
-      <div class="id-row">
-        <span>ID: <b>22953161</b></span>
-        <button type="button" class="btn" id="copyIdBtn">Скопировать</button>
-      </div>
-      <a class="btn btn-accent" href="https://crossout-mobile.xsolla.site/ru-RU" target="_blank" rel="noopener noreferrer">Магазин Xsolla</a>
-      <p class="muted small">😊 закиньте на бп пж</p>
-      <p id="copyStatus" class="muted small" role="status" aria-live="polite"></p>
-    </div>
-  </div>
 
   <script src="assets/app.js"></script>
 </body>
