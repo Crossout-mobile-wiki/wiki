@@ -72,7 +72,7 @@
           const st = stem(it.name || '');
           if (st) map.set(st, `#/${s.key}/${it.id}`);
         }
-      } catch { /* раздел ещё не наполнен — пропускаем */ }
+      } catch { /* раздел ещё не наполнен */ }
     }
     state.linkIndex = map;
   }
@@ -140,7 +140,6 @@
     }
     app.appendChild(grid);
 
-    /* Блок поддержки автора */
     const authorBox = el('section', 'author-box');
     authorBox.appendChild(el('h2', null, 'Поддержать автора'));
 
@@ -153,7 +152,7 @@
         await navigator.clipboard.writeText('22953161');
         copyBtn.textContent = 'Скопировано';
         setTimeout(() => (copyBtn.textContent = 'Скопировать'), 1500);
-      } catch { /* clipboard может быть недоступен */ }
+      } catch { /* ignore */ }
     });
     idRow.appendChild(copyBtn);
     authorBox.appendChild(idRow);
@@ -453,6 +452,7 @@
   /* ---------- Роутинг ---------- */
   async function route() {
     closeDrawer();
+    closeAllModals();
     const hash = location.hash.slice(1) || '/';
     const parts = hash.split('/').filter(Boolean);
     const [key, id] = parts;
@@ -471,29 +471,34 @@
     const d = $('#drawer');
     const b = $('#drawerBackdrop');
     const btn = $('#burgerBtn');
-    d.hidden = true;
-    b.hidden = true;
-    btn.setAttribute('aria-expanded', 'false');
+    if (d) d.hidden = true;
+    if (b) b.hidden = true;
+    if (btn) btn.setAttribute('aria-expanded', 'false');
   }
   function openDrawer() {
     const d = $('#drawer');
     const b = $('#drawerBackdrop');
     const btn = $('#burgerBtn');
-    d.hidden = false;
-    b.hidden = false;
-    btn.setAttribute('aria-expanded', 'true');
+    if (d) d.hidden = false;
+    if (b) b.hidden = false;
+    if (btn) btn.setAttribute('aria-expanded', 'true');
   }
 
-  async function openModal(elId) {
-    const m = document.getElementById(elId);
+  function closeModal(id) {
+    const m = document.getElementById(id);
+    if (m) m.hidden = true;
+  }
+  function closeAllModals() {
+    ['supportModal', 'authorModal'].forEach(closeModal);
+  }
+  function openModal(id) {
+    closeDrawer();
+    closeAllModals();
+    const m = document.getElementById(id);
     if (!m) return;
     m.hidden = false;
-    const firstFocusable = m.querySelector('input, textarea, button');
-    if (firstFocusable) firstFocusable.focus();
-  }
-  function closeModal(elId) {
-    const m = document.getElementById(elId);
-    if (m) m.hidden = true;
+    const f = m.querySelector('input, textarea, button');
+    if (f) f.focus();
   }
 
   async function hashText(text) {
@@ -524,9 +529,8 @@
       return;
     }
 
-    // TODO: когда появится Cloudflare Worker — раскомментировать:
-    // const SUPPORT_ENDPOINT = 'https://<worker-subdomain>.workers.dev/support';
-    // await fetch(SUPPORT_ENDPOINT, {
+    // TODO: Cloudflare Worker
+    // await fetch('https://<worker-subdomain>.workers.dev/support', {
     //   method: 'POST',
     //   headers: { 'Content-Type': 'application/json' },
     //   body: JSON.stringify(payload),
@@ -539,27 +543,39 @@
   }
 
   function initUI() {
+    // При старте всё скрыто принудительно
+    closeDrawer();
+    closeAllModals();
+
     $('#burgerBtn').addEventListener('click', () => {
       const d = $('#drawer');
-      d.hidden ? openDrawer() : closeDrawer();
+      if (d.hidden) openDrawer(); else closeDrawer();
     });
     $('#drawerBackdrop').addEventListener('click', closeDrawer);
 
     $$('[data-open-support]').forEach((b) =>
-      b.addEventListener('click', () => { closeDrawer(); openModal('supportModal'); }));
+      b.addEventListener('click', () => openModal('supportModal')));
     $$('[data-close-support]').forEach((b) =>
       b.addEventListener('click', () => closeModal('supportModal')));
 
     $$('[data-open-author]').forEach((b) =>
-      b.addEventListener('click', () => { closeDrawer(); openModal('authorModal'); }));
+      b.addEventListener('click', () => openModal('authorModal')));
     $$('[data-close-author]').forEach((b) =>
       b.addEventListener('click', () => closeModal('authorModal')));
+
+    // Клик по фону закрывает модалку
+    ['supportModal', 'authorModal'].forEach((id) => {
+      const m = document.getElementById(id);
+      if (!m) return;
+      m.addEventListener('click', (e) => {
+        if (e.target === m) closeModal(id);
+      });
+    });
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         closeDrawer();
-        closeModal('supportModal');
-        closeModal('authorModal');
+        closeAllModals();
       }
     });
 
@@ -581,6 +597,7 @@
 
   function fillDrawerSections() {
     const box = $('#drawerSections');
+    box.replaceChildren();
     state.sections.forEach((s) => {
       const a = el('a', null, s.title);
       a.href = `#/${s.key}`;
@@ -595,9 +612,7 @@
       await loadSections();
       fillDrawerSections();
       await buildLinkIndex();
-    } catch {
-      // sections.json ещё не создан — сайт откроет главную и покажет ошибку раздела
-    }
+    } catch { /* sections.json ещё не создан */ }
     route();
   });
 })();
