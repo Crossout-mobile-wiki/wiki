@@ -1,1 +1,10 @@
-
+{
+  "items": [
+    {
+      "id": "mainframe",
+      "name": "Мейнфрейм",
+      "rarity": "legendary",
+      "image": "1HAuWfaUmFNy546nApAODI2eo93OVtl_9"
+    }
+  ]
+}
