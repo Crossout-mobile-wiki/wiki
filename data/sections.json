@@ -1,1 +1,17 @@
-
+{
+  "sections": [
+    { "key": "cabins", "title": "Кабины" },
+    { "key": "modules", "title": "Модули" },
+    { "key": "parts", "title": "Конструкционные детали" },
+    { "key": "chassis", "title": "Ходовая" },
+    { "key": "weapons", "title": "Оружие" },
+    { "key": "frames", "title": "Рама" },
+    { "key": "decorations", "title": "Украшения" },
+    { "key": "resources", "title": "Ресурсы" },
+    { "key": "factions", "title": "Фракции" },
+    { "key": "companions", "title": "Напарники" },
+    { "key": "containers", "title": "Контейнеры" },
+    { "key": "cosmetics", "title": "Оформление" },
+    { "key": "events", "title": "События" }
+  ]
+}
