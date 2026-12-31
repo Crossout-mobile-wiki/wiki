@@ -31,9 +31,7 @@ html[data-theme="light"] {
   --link-yellow: #a56b00;
 }
 
-/* ГЛАВНОЕ ИСПРАВЛЕНИЕ: hidden всегда побеждает */
 [hidden] { display: none !important; }
-
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
 body {
@@ -42,12 +40,6 @@ body {
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   line-height: 1.45;
 }
-
-.skip-link {
-  position: absolute; left: -9999px; top: 0;
-  background: var(--accent); color: #111; padding: 8px 12px; z-index: 100;
-}
-.skip-link:focus { left: 8px; top: 8px; }
 
 /* Шапка */
 .topbar {
@@ -65,21 +57,17 @@ body {
 }
 .icon-btn:hover { color: var(--accent); border-color: var(--accent); }
 
-/* Бургер */
+/* Бургер — в потоке, под шапкой (не оверлей) */
 .drawer {
-  position: fixed; top: 52px; left: 0; bottom: 0; width: 280px; max-width: 85vw;
-  background: var(--bg-content); border-right: 1px solid var(--border);
-  padding: 14px; overflow: auto; z-index: 25;
+  background: var(--bg-content);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 16px;
 }
-.drawer-backdrop {
-  position: fixed; inset: 52px 0 0 0; background: rgba(0,0,0,.5); z-index: 20;
+.drawer-section a, .drawer a {
+  display: block; padding: 8px 4px; color: var(--text);
+  text-decoration: none; font-size: 15px;
 }
-.drawer-section a, .drawer a, .drawer button {
-  display: block; width: 100%; text-align: left;
-  background: none; border: 0; color: var(--text);
-  padding: 8px 4px; cursor: pointer; text-decoration: none; font-size: 15px;
-}
-.drawer-section a:hover, .drawer a:hover, .drawer button:hover { color: var(--accent); }
+.drawer-section a:hover, .drawer a:hover { color: var(--accent); }
 .drawer-divider { height: 1px; background: var(--border); margin: 10px 0; }
 
 /* Контент */
@@ -143,7 +131,7 @@ body {
 ul.features { margin: 6px 0 0; padding-left: 18px; }
 .audio-player { width: 100%; margin-top: 8px; }
 
-/* Кнопки/бокс автора */
+/* Кнопки и секции ленты */
 .btn {
   display: inline-block; padding: 8px 14px; border: 1px solid var(--border);
   background: var(--bg-content); color: var(--text); border-radius: 6px;
@@ -153,30 +141,17 @@ ul.features { margin: 6px 0 0; padding-left: 18px; }
 .btn-accent { background: var(--accent); color: #111; border-color: var(--accent); }
 .btn-accent:hover { color: #111; opacity: .92; }
 
-.author-box {
-  margin-top: 32px; padding: 16px; border: 1px solid var(--border);
+.feed-section {
+  margin-top: 28px; padding: 16px; border: 1px solid var(--border);
   border-radius: var(--radius); background: var(--bg-content);
 }
+.feed-section h2 { margin: 0 0 12px; color: var(--accent); font-size: 18px; }
 .id-row { display: flex; gap: 12px; align-items: center; margin: 8px 0; flex-wrap: wrap; }
 .muted { color: var(--muted); } .small { font-size: 12px; }
-
-/* Модалки */
-.modal {
-  position: fixed; inset: 0; background: rgba(0,0,0,.6);
-  display: flex; align-items: center; justify-content: center; z-index: 40; padding: 16px;
-}
-.modal-box {
-  background: var(--bg-content); border: 1px solid var(--border);
-  padding: 18px; border-radius: var(--radius); width: min(440px, 100%);
-}
-.modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-.modal-head h2 { margin: 0; font-size: 18px; color: var(--accent); }
 .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; font-size: 14px; }
 .field input, .field textarea {
   background: var(--bg-panel); border: 1px solid var(--border);
   color: var(--text); padding: 8px; border-radius: 6px; font: inherit; resize: vertical;
 }
 .form-actions { display: flex; gap: 10px; margin-top: 6px; }
-
-/* Технические состояния */
 .empty { color: var(--muted); padding: 20px 0; }
