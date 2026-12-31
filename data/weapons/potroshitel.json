@@ -1,0 +1,40 @@
+{
+  "id": "potroshitel",
+  "name": "Потрошитель",
+  "rarity": "relic",
+  "image": "1DYoYfGzAWJ6lyJ4Y0odrMJN6vDG5_N2f",
+  "faction": "Огнепоклонники",
+  "weaponType": "Миномёт",
+  "rank": "Пусковое оружие",
+  "power": 3148,
+  "utilizationBonus": 12500,
+  "firepower": 5,
+  "energyCost": 6,
+  "durability": 5500,
+  "mass": 734,
+  "difficulty": 5,
+  "damageTypes": ["bullet", "explosive"],
+  "perk": [
+    "Диски рикошетят от поверхностей. При попадании в противника диск раскручивается и наносит 50 ед. урона каждые 0,25 с, пока не исчезнет. Диск исчезает спустя 5 с после попадания. Попадание по диску, который находится в броне вражеского бронемобиля, уничтожит диск и нанесёт дополнительный урон."
+  ],
+  "features": [
+    "Залповый огонь по кнопке стрельбы",
+    "Урон от осколков. Указан максимальный урон"
+  ],
+  "description": "Стреляет тяжёлыми дисками, рикошетящими от поверхностей. Диск застревает в бронемобиле противника и наносит разрушительный урон. Крайне опасное оружие при правильно выбранной дистанции нападения.",
+  "stats": {
+    "fireRate": 1,
+    "maxRange": 500,
+    "reload": 3,
+    "magazine": 2,
+    "projectilesPerShot": 1,
+    "projectileSpeed": 130,
+    "impactImpulse": 2,
+    "recoil": 1,
+    "damageRatio": { "direct": 50, "explosive": 50 },
+    "turnSpeed": 125,
+    "aimAngles": { "vertical": 40, "horizontal": 360 },
+    "spread": { "vertical": 2, "horizontal": 2 },
+    "explosionRadius": 4
+  }
+}
