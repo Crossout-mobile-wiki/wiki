@@ -52,7 +52,7 @@
     return data;
   }
 
-  /* ---------- Автоссылки: упрощённый стемминг ---------- */
+  /* ---------- Автоссылки ---------- */
   function stem(word) {
     const w = normalize(word).replace(/[^\p{L}\p{N}-]/gu, '');
     if (!w) return '';
@@ -72,7 +72,7 @@
           const st = stem(it.name || '');
           if (st) map.set(st, `#/${s.key}/${it.id}`);
         }
-      } catch { /* раздел ещё не наполнен */ }
+      } catch { /* раздел не заполнен */ }
     }
     state.linkIndex = map;
   }
@@ -105,7 +105,7 @@
     return frag;
   }
 
-  /* ---------- Рендер: главная ---------- */
+  /* ---------- Главная (лента) ---------- */
   async function renderHome() {
     const app = $('#app');
     app.replaceChildren();
@@ -140,7 +140,9 @@
     }
     app.appendChild(grid);
 
-    const authorBox = el('section', 'author-box');
+    /* Секция: поддержать автора (в ленте) */
+    const authorBox = el('section', 'feed-section');
+    authorBox.id = 'author';
     authorBox.appendChild(el('h2', null, 'Поддержать автора'));
 
     const idRow = el('div', 'id-row');
@@ -165,9 +167,94 @@
 
     authorBox.appendChild(el('p', 'muted small', '😊 закиньте на бп пж'));
     app.appendChild(authorBox);
+
+    /* Секция: техподдержка (в ленте) */
+    const supportBox = el('section', 'feed-section');
+    supportBox.id = 'support';
+    supportBox.appendChild(el('h2', null, 'Техподдержка'));
+
+    const form = el('form', null);
+    form.id = 'supportForm';
+    form.autocomplete = 'off';
+
+    const f1 = el('label', 'field');
+    f1.appendChild(el('span', null, 'Ник / контакт (необязательно)'));
+    const inp = el('input');
+    inp.name = 'contact';
+    inp.maxLength = 64;
+    f1.appendChild(inp);
+    form.appendChild(f1);
+
+    const f2 = el('label', 'field');
+    f2.appendChild(el('span', null, 'Сообщение'));
+    const ta = el('textarea');
+    ta.name = 'message';
+    ta.maxLength = 1000;
+    ta.rows = 5;
+    ta.required = true;
+    f2.appendChild(ta);
+    form.appendChild(f2);
+
+    const actions = el('div', 'form-actions');
+    const submit = el('button', 'btn btn-accent', 'Отправить');
+    submit.type = 'submit';
+    actions.appendChild(submit);
+    form.appendChild(actions);
+
+    const status = el('p', 'muted small');
+    status.id = 'supportStatus';
+    status.setAttribute('role', 'status');
+    status.setAttribute('aria-live', 'polite');
+    form.appendChild(status);
+
+    supportBox.appendChild(form);
+    app.appendChild(supportBox);
+
+    form.addEventListener('submit', handleSupportSubmit);
   }
 
-  /* ---------- Рендер: список раздела ---------- */
+  async function handleSupportSubmit(e) {
+    e.preventDefault();
+    const form = e.target;
+    const status = $('#supportStatus');
+    const fd = new FormData(form);
+    const payload = {
+      contact: String(fd.get('contact') || '').trim().slice(0, 64),
+      message: String(fd.get('message') || '').trim().slice(0, 1000),
+    };
+    if (!payload.message) { status.textContent = 'Введите сообщение.'; return; }
+
+    const key = await hashText(normalize(payload.contact + '|' + payload.message));
+    let sent = [];
+    try { sent = JSON.parse(localStorage.getItem('supportSent') || '[]'); } catch { sent = []; }
+    if (!Array.isArray(sent)) sent = [];
+
+    if (sent.includes(key)) {
+      status.textContent = 'Отправлено.';
+      form.reset();
+      return;
+    }
+
+    // TODO: Cloudflare Worker
+    // await fetch('https://<worker>.workers.dev/support', {
+    //   method: 'POST',
+    //   headers: { 'Content-Type': 'application/json' },
+    //   body: JSON.stringify(payload),
+    // });
+
+    sent.push(key);
+    try { localStorage.setItem('supportSent', JSON.stringify(sent)); } catch {}
+    status.textContent = 'Отправлено.';
+    form.reset();
+  }
+
+  async function hashText(text) {
+    const data = new TextEncoder().encode(text);
+    const buf = await crypto.subtle.digest('SHA-256', data);
+    return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  /* ---------- Список раздела ---------- */
   async function renderSection(key) {
     const sections = await loadSections();
     const sec = sections.find((s) => s.key === key);
@@ -221,7 +308,7 @@
     app.appendChild(grid);
   }
 
-  /* ---------- Рендер: детальная ---------- */
+  /* ---------- Детальная ---------- */
   function statRow(label, value) {
     const row = el('div', 'stat-row');
     row.appendChild(el('span', null, label));
@@ -300,10 +387,8 @@
     if (it.difficulty != null) rows.push(['Сложность', it.difficulty]);
 
     rows.forEach(([l, v]) => box.appendChild(statRow(l, v)));
-
     const res = resistancesBlock(it.resistances);
     if (res) box.appendChild(res);
-
     return box;
   }
 
@@ -452,13 +537,13 @@
   /* ---------- Роутинг ---------- */
   async function route() {
     closeDrawer();
-    closeAllModals();
     const hash = location.hash.slice(1) || '/';
     const parts = hash.split('/').filter(Boolean);
     const [key, id] = parts;
 
     try {
       if (!key) return await renderHome();
+      if (key === 'support' || key === 'author') return await renderHome();
       if (key && !id) return await renderSection(key);
       return await renderItem(key, id);
     } catch {
@@ -466,133 +551,18 @@
     }
   }
 
-  /* ---------- Меню и модалки ---------- */
+  /* ---------- Бургер (в потоке) ---------- */
   function closeDrawer() {
     const d = $('#drawer');
-    const b = $('#drawerBackdrop');
     const btn = $('#burgerBtn');
     if (d) d.hidden = true;
-    if (b) b.hidden = true;
     if (btn) btn.setAttribute('aria-expanded', 'false');
   }
   function openDrawer() {
     const d = $('#drawer');
-    const b = $('#drawerBackdrop');
     const btn = $('#burgerBtn');
     if (d) d.hidden = false;
-    if (b) b.hidden = false;
     if (btn) btn.setAttribute('aria-expanded', 'true');
-  }
-
-  function closeModal(id) {
-    const m = document.getElementById(id);
-    if (m) m.hidden = true;
-  }
-  function closeAllModals() {
-    ['supportModal', 'authorModal'].forEach(closeModal);
-  }
-  function openModal(id) {
-    closeDrawer();
-    closeAllModals();
-    const m = document.getElementById(id);
-    if (!m) return;
-    m.hidden = false;
-    const f = m.querySelector('input, textarea, button');
-    if (f) f.focus();
-  }
-
-  async function hashText(text) {
-    const data = new TextEncoder().encode(text);
-    const buf = await crypto.subtle.digest('SHA-256', data);
-    return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
-  }
-
-  async function handleSupportSubmit(e) {
-    e.preventDefault();
-    const form = e.target;
-    const status = $('#supportStatus');
-    const fd = new FormData(form);
-    const payload = {
-      contact: String(fd.get('contact') || '').trim().slice(0, 64),
-      message: String(fd.get('message') || '').trim().slice(0, 1000),
-    };
-    if (!payload.message) { status.textContent = 'Введите сообщение.'; return; }
-
-    const key = await hashText(normalize(payload.contact + '|' + payload.message));
-    let sent = [];
-    try { sent = JSON.parse(localStorage.getItem('supportSent') || '[]'); } catch { sent = []; }
-    if (!Array.isArray(sent)) sent = [];
-
-    if (sent.includes(key)) {
-      status.textContent = 'Отправлено.';
-      form.reset();
-      return;
-    }
-
-    // TODO: Cloudflare Worker
-    // await fetch('https://<worker-subdomain>.workers.dev/support', {
-    //   method: 'POST',
-    //   headers: { 'Content-Type': 'application/json' },
-    //   body: JSON.stringify(payload),
-    // });
-
-    sent.push(key);
-    try { localStorage.setItem('supportSent', JSON.stringify(sent)); } catch {}
-    status.textContent = 'Отправлено.';
-    form.reset();
-  }
-
-  function initUI() {
-    // При старте всё скрыто принудительно
-    closeDrawer();
-    closeAllModals();
-
-    $('#burgerBtn').addEventListener('click', () => {
-      const d = $('#drawer');
-      if (d.hidden) openDrawer(); else closeDrawer();
-    });
-    $('#drawerBackdrop').addEventListener('click', closeDrawer);
-
-    $$('[data-open-support]').forEach((b) =>
-      b.addEventListener('click', () => openModal('supportModal')));
-    $$('[data-close-support]').forEach((b) =>
-      b.addEventListener('click', () => closeModal('supportModal')));
-
-    $$('[data-open-author]').forEach((b) =>
-      b.addEventListener('click', () => openModal('authorModal')));
-    $$('[data-close-author]').forEach((b) =>
-      b.addEventListener('click', () => closeModal('authorModal')));
-
-    // Клик по фону закрывает модалку
-    ['supportModal', 'authorModal'].forEach((id) => {
-      const m = document.getElementById(id);
-      if (!m) return;
-      m.addEventListener('click', (e) => {
-        if (e.target === m) closeModal(id);
-      });
-    });
-
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        closeDrawer();
-        closeAllModals();
-      }
-    });
-
-    $('#supportForm').addEventListener('submit', handleSupportSubmit);
-
-    const copyBtn = $('#copyIdBtn');
-    if (copyBtn) {
-      copyBtn.addEventListener('click', async () => {
-        const st = $('#copyStatus');
-        try {
-          await navigator.clipboard.writeText('22953161');
-          st.textContent = 'ID скопирован.';
-        } catch {
-          st.textContent = 'Не удалось скопировать — скопируйте вручную: 22953161';
-        }
-      });
-    }
   }
 
   function fillDrawerSections() {
@@ -602,6 +572,18 @@
       const a = el('a', null, s.title);
       a.href = `#/${s.key}`;
       box.appendChild(a);
+    });
+  }
+
+  function initUI() {
+    closeDrawer();
+    const burger = $('#burgerBtn');
+    burger.addEventListener('click', () => {
+      const d = $('#drawer');
+      if (d.hidden) openDrawer(); else closeDrawer();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeDrawer();
     });
   }
 
