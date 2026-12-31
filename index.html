@@ -678,8 +678,8 @@
       const box = el('div', 'perk-block');
       box.appendChild(el('h3', null, 'Сопротивления'));
       const names = {
-        bullet: 'Пули', explosive: 'Взрыв', energy: 'Энергия',
-        fire: 'Огонь', ram: 'Таран', melee: 'Ближний бой',
+        bullet: 'Кинетический', explosive: 'Взрыв', energy: 'Энергия',
+        fire: 'Огонь', ram: 'Столкновение',
       };
       Object.entries(res).forEach(([k, v]) => {
         box.appendChild(statRow(names[k] || k, `${v}%`));
@@ -951,8 +951,8 @@
         const box = el('div', 'perk-block');
         box.appendChild(el('h3', null, 'Типы урона'));
         const names = {
-          bullet: 'Пули', explosive: 'Взрыв', energy: 'Энергия',
-          fire: 'Огонь', ram: 'Таран', melee: 'Ближний бой',
+          bullet: 'Кинетический', explosive: 'Взрыв', energy: 'Энергия',
+          fire: 'Огонь', ram: 'Столкновение',
         };
         const p = el('p');
         p.textContent = it.damageTypes.map((t) => names[t] || t).join(', ');
