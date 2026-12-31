@@ -314,278 +314,278 @@
   }
 
   /* ---------- Раздел ---------- */
-  async function renderSection(key) {
-    const app = $('#app');
-    app.replaceChildren();
+async function renderSection(key) {
+  const app = $('#app');
+  app.replaceChildren();
 
-    let sections = [];
-    try { sections = await loadSections(); } catch { return renderNotFound(); }
-    const sec = sections.find((s) => s.key === key);
-    if (!sec) return renderNotFound();
+  let sections = [];
+  try { sections = await loadSections(); } catch { return renderNotFound(); }
+  const sec = sections.find((s) => s.key === key);
+  if (!sec) return renderNotFound();
 
-    document.title = `${sec.title} — Crossout Mobile Wiki`;
+  document.title = `${sec.title} — Crossout Mobile Wiki`;
 
-    const crumbs = el('div', 'breadcrumbs');
-    const homeLink = el('a', null, 'Главная'); homeLink.href = '#/';
-    crumbs.appendChild(homeLink);
-    crumbs.appendChild(document.createTextNode(' / '));
-    crumbs.appendChild(document.createTextNode(sec.title));
-    app.appendChild(crumbs);
+  const crumbs = el('div', 'breadcrumbs');
+  const homeLink = el('a', null, 'Главная'); homeLink.href = '#/';
+  crumbs.appendChild(homeLink);
+  crumbs.appendChild(document.createTextNode(' / '));
+  crumbs.appendChild(document.createTextNode(sec.title));
+  app.appendChild(crumbs);
 
-    app.appendChild(el('h1', 'page-title', sec.title));
+  app.appendChild(el('h1', 'page-title', sec.title));
 
-    let items;
-    try { items = await loadIndex(key); }
-    catch { app.appendChild(el('p', 'empty', 'Раздел ещё не заполнен.')); return; }
+  let items;
+  try { items = await loadIndex(key); }
+  catch { app.appendChild(el('p', 'empty', 'Раздел ещё не заполнен.')); return; }
 
-    if (!items.length) {
-      app.appendChild(el('p', 'empty', 'Раздел ещё не заполнен.'));
-      return;
-    }
-
-    const grid = el('div', 'item-grid');
-    items.forEach((it) => {
-      const a = el('a', 'item-card');
-      a.href = `#/${key}/${it.id}`;
-      if (it.image) {
-        const img = el('img', 'item-thumb');
-        img.src = driveImg(it.image, 300);
-        img.alt = it.name;
-        img.loading = 'lazy';
-        a.appendChild(img);
-      } else {
-        a.appendChild(el('div', 'item-thumb'));
-      }
-      a.appendChild(el('span', `item-name rarity-${it.rarity || 'common'}`, it.name));
-      grid.appendChild(a);
-    });
-    app.appendChild(grid);
+  if (!items.length) {
+    app.appendChild(el('p', 'empty', 'Раздел ещё не заполнен.'));
+    return;
   }
 
-  /* ---------- Детальная ---------- */
-  function statRow(label, value) {
-    const row = el('div', 'stat-row');
-    row.appendChild(el('span', null, label));
-    row.appendChild(el('span', 'val', String(value)));
-    return row;
-  }
-
-  function resistancesBlock(res) {
-    if (!res || typeof res !== 'object') return null;
-    const box = el('div', 'perk-block');
-    box.appendChild(el('h3', null, 'Сопротивления'));
-    const names = {
-      bullet: 'Пули', explosive: 'Взрыв', energy: 'Энергия',
-      fire: 'Огонь', ram: 'Таран', melee: 'Ближний бой',
-    };
-    Object.entries(res).forEach(([k, v]) => {
-      box.appendChild(statRow(names[k] || k, `${v}%`));
-    });
-    return box;
-  }
-
-  function perkBlock(perk) {
-    if (!perk) return null;
-    const list = Array.isArray(perk) ? perk : [perk];
-    const box = el('div', 'perk-block');
-    box.appendChild(el('h3', null, 'Перк'));
-    list.forEach((p) => {
-      const para = el('p');
-      para.appendChild(linkify(p));
-      box.appendChild(para);
-    });
-    return box;
-  }
-
-  function featuresBlock(features) {
-    if (!Array.isArray(features) || !features.length) return null;
-    const box = el('div', 'perk-block');
-    box.appendChild(el('h3', null, 'Особенности'));
-    const ul = el('ul', 'features');
-    features.forEach((f) => {
-      const li = el('li');
-      li.appendChild(linkify(f));
-      ul.appendChild(li);
-    });
-    box.appendChild(ul);
-    return box;
-  }
-
-  function buildInfobox(it) {
-    const box = el('aside', 'infobox');
-    box.appendChild(el('h3', null, 'Характеристики'));
-
-    const rows = [];
-    if (it.faction) rows.push(['Фракция', it.faction]);
-    if (it.cabType) rows.push(['Тип', it.cabType]);
-    if (it.moduleType) rows.push(['Тип', it.moduleType]);
-    if (it.weaponType) rows.push(['Тип', it.weaponType]);
-    if (it.chassisType) rows.push(['Тип', it.chassisType]);
-    if (it.rank) rows.push(['Ранг', it.rank]);
-    if (it.role) rows.push(['Роль', it.role]);
-    if (it.type) rows.push(['Тип', it.type === 'alliance' ? 'Союз' : it.type === 'faction' ? 'Фракция' : it.type]);
-    if (it.battlePass != null) rows.push(['№ Батлпасса', it.battlePass]);
-    if (it.stackSize != null) rows.push(['Размер стака', `x${it.stackSize}`]);
-    if (it.eventType) {
-      const map = { temporary: 'Временное', permanent: 'Постоянное', brawl: 'Потасовка' };
-      rows.push(['Тип события', map[it.eventType] || it.eventType]);
-    }
-    if (it.schedule) rows.push(['Время проведения', it.schedule]);
-    if (it.cost && typeof it.cost === 'object') {
-      rows.push(['Стоимость', `${it.cost.amount} ${it.cost.currency || ''}`.trim()]);
-    }
-
-    if (it.power != null) rows.push(['Мощь', it.power]);
-    else if (it.powerLevel1 != null) rows.push(['Мощь (1 ур.)', it.powerLevel1]);
-
-    if (it.durability != null) rows.push(['Прочность', `${it.durability} ед.`]);
-    if (it.vehicleDurability != null) rows.push(['Прочность бронемобиля', `${it.vehicleDurability} ед.`]);
-    if (it.mass != null) rows.push(['Масса', `${it.mass} кг.`]);
-    if (it.speed != null) rows.push(['Скорость', `${it.speed} км/ч`]);
-    if (it.carryingCapacity != null) rows.push(['Грузоподъёмность', `${it.carryingCapacity} кг.`]);
-    if (it.maxMass != null) rows.push(['Предельная масса', `${it.maxMass} кг.`]);
-    if (it.energyGiven != null) rows.push(['Даёт энергии', it.energyGiven]);
-    if (it.energyCost != null) rows.push(['Расход энергии', `${it.energyCost} ед.`]);
-    if (it.passiveModules != null) rows.push(['Пассивных модулей', it.passiveModules]);
-    if (it.utilizationBonus != null) rows.push(['Утилизация', `+${it.utilizationBonus}`]);
-    if (it.firepower != null) rows.push(['Огневая мощь', it.firepower]);
-    if (it.damagePass != null) rows.push(['Пропускает урон', `${it.damagePass}%`]);
-    if (it.difficulty != null) rows.push(['Сложность', it.difficulty]);
-
-    rows.forEach(([l, v]) => box.appendChild(statRow(l, v)));
-
-    const res = resistancesBlock(it.resistances);
-    if (res) box.appendChild(res);
-    return box;
-  }
-
-  async function renderItem(key, id) {
-    const app = $('#app');
-    app.replaceChildren();
-
-    if (!SAFE_ID.test(id)) return renderNotFound();
-
-    let sections = [];
-    try { sections = await loadSections(); } catch { return renderNotFound(); }
-    const sec = sections.find((s) => s.key === key);
-    if (!sec) return renderNotFound();
-
-    let it;
-    try { it = await loadItem(key, id); } catch { return renderNotFound(); }
-
-    document.title = `${it.name} — Crossout Mobile Wiki`;
-
-    const crumbs = el('div', 'breadcrumbs');
-    const homeLink = el('a', null, 'Главная'); homeLink.href = '#/';
-    const secLink = el('a', null, sec.title); secLink.href = `#/${key}`;
-    crumbs.appendChild(homeLink);
-    crumbs.appendChild(document.createTextNode(' / '));
-    crumbs.appendChild(secLink);
-    crumbs.appendChild(document.createTextNode(' / '));
-    crumbs.appendChild(document.createTextNode(it.name));
-    app.appendChild(crumbs);
-
-    app.appendChild(el('h1', `page-title rarity-${it.rarity || 'common'}`, it.name));
-
-    const layout = el('div', 'detail-layout');
-    const main = el('div', 'detail-main');
-
-    if (it.image || it.logo) {
-      const img = el('img', 'detail-img');
-      img.src = driveImg(it.image || it.logo, 600);
+  const grid = el('div', 'item-grid');
+  items.forEach((it) => {
+    const a = el('a', 'item-card');
+    a.href = `#/${key}/${it.id}`;
+    if (it.image) {
+      const img = el('img', 'item-thumb');
+      img.src = driveImg(it.image, 300);
       img.alt = it.name;
       img.loading = 'lazy';
-      main.appendChild(img);
+      a.appendChild(img);
+    } else {
+      a.appendChild(el('div', 'item-thumb'));
     }
+    a.appendChild(el('span', `item-name rarity-${it.rarity || 'common'}`, it.name));
+    grid.appendChild(a);
+  });
+  app.appendChild(grid);
+}
 
-    if (it.description) {
-      const p = el('p', 'detail-desc');
-      p.appendChild(linkify(it.description));
-      main.appendChild(p);
-    }
+/* ---------- Детальная ---------- */
+function statRow(label, value) {
+  const row = el('div', 'stat-row');
+  row.appendChild(el('span', null, label));
+  row.appendChild(el('span', 'val', String(value)));
+  return row;
+}
 
-    if (it.history) {
-      const hist = el('div', 'perk-block');
-      hist.appendChild(el('h3', null, 'История'));
-      const p = el('p');
-      p.appendChild(linkify(it.history));
-      hist.appendChild(p);
-      main.appendChild(hist);
-    }
+function resistancesBlock(res) {
+  if (!res || typeof res !== 'object') return null;
+  const box = el('div', 'perk-block');
+  box.appendChild(el('h3', null, 'Сопротивления'));
+  const names = {
+    bullet: 'Пули', explosive: 'Взрыв', energy: 'Энергия',
+    fire: 'Огонь', ram: 'Таран', melee: 'Ближний бой',
+  };
+  Object.entries(res).forEach(([k, v]) => {
+    box.appendChild(statRow(names[k] || k, `${v}%`));
+  });
+  return box;
+}
 
-    const perk = perkBlock(it.perk);
-    if (perk) main.appendChild(perk);
+function perkBlock(perk) {
+  if (!perk) return null;
+  const list = Array.isArray(perk) ? perk : [perk];
+  const box = el('div', 'perk-block');
+  box.appendChild(el('h3', null, 'Перк'));
+  list.forEach((p) => {
+    const para = el('p');
+    para.appendChild(linkify(p));
+    box.appendChild(para);
+  });
+  return box;
+}
 
-    const feats = featuresBlock(it.features);
-    if (feats) main.appendChild(feats);
+function featuresBlock(features) {
+  if (!Array.isArray(features) || !features.length) return null;
+  const box = el('div', 'perk-block');
+  box.appendChild(el('h3', null, 'Особенности'));
+  const ul = el('ul', 'features');
+  features.forEach((f) => {
+    const li = el('li');
+    li.appendChild(linkify(f));
+    ul.appendChild(li);
+  });
+  box.appendChild(ul);
+  return box;
+}
 
-    if (it.source) {
-      const s = el('p', 'detail-desc');
-      s.appendChild(el('b', null, 'Место получения: '));
-      s.appendChild(document.createTextNode(it.source));
-      main.appendChild(s);
-    }
+function buildInfobox(it) {
+  const box = el('aside', 'infobox');
+  box.appendChild(el('h3', null, 'Характеристики'));
 
-    if (Array.isArray(it.acquisition)) {
-      const box = el('div', 'perk-block');
-      box.appendChild(el('h3', null, 'Способ получения'));
-      const ul = el('ul', 'features');
-      it.acquisition.forEach((x) => { const li = el('li'); li.appendChild(linkify(x)); ul.appendChild(li); });
-      box.appendChild(ul);
-      main.appendChild(box);
-    }
+  const rows = [];
+  if (it.faction) rows.push(['Фракция', it.faction]);
+  if (it.cabType) rows.push(['Тип', it.cabType]);
+  if (it.moduleType) rows.push(['Тип', it.moduleType]);
+  if (it.weaponType) rows.push(['Тип', it.weaponType]);
+  if (it.chassisType) rows.push(['Тип', it.chassisType]);
+  if (it.rank) rows.push(['Ранг', it.rank]);
+  if (it.role) rows.push(['Роль', it.role]);
+  if (it.type) rows.push(['Тип', it.type === 'alliance' ? 'Союз' : it.type === 'faction' ? 'Фракция' : it.type]);
+  if (it.battlePass != null) rows.push(['№ Батлпасса', it.battlePass]);
+  if (it.stackSize != null) rows.push(['Размер стака', `x${it.stackSize}`]);
+  if (it.eventType) {
+    const map = { temporary: 'Временное', permanent: 'Постоянное', brawl: 'Потасовка' };
+    rows.push(['Тип события', map[it.eventType] || it.eventType]);
+  }
+  if (it.schedule) rows.push(['Время проведения', it.schedule]);
+  if (it.cost && typeof it.cost === 'object') {
+    rows.push(['Стоимость', `${it.cost.amount} ${it.cost.currency || ''}`.trim()]);
+  }
 
-    if (Array.isArray(it.usage)) {
-      const box = el('div', 'perk-block');
-      box.appendChild(el('h3', null, 'Применение'));
-      const ul = el('ul', 'features');
-      it.usage.forEach((x) => { const li = el('li'); li.appendChild(linkify(x)); ul.appendChild(li); });
-      box.appendChild(ul);
-      main.appendChild(box);
-    }
+  if (it.power != null) rows.push(['Мощь', it.power]);
+  else if (it.powerLevel1 != null) rows.push(['Мощь (1 ур.)', it.powerLevel1]);
 
-    if (it.audio) {
-      const audio = el('audio', 'audio-player');
-      audio.controls = true;
-      audio.preload = 'none';
-      audio.src = it.audio;
-      main.appendChild(audio);
-    }
+  if (it.durability != null) rows.push(['Прочность', `${it.durability} ед.`]);
+  if (it.vehicleDurability != null) rows.push(['Прочность бронемобиля', `${it.vehicleDurability} ед.`]);
+  if (it.mass != null) rows.push(['Масса', `${it.mass} кг.`]);
+  if (it.speed != null) rows.push(['Скорость', `${it.speed} км/ч`]);
+  if (it.carryingCapacity != null) rows.push(['Грузоподъёмность', `${it.carryingCapacity} кг.`]);
+  if (it.maxMass != null) rows.push(['Предельная масса', `${it.maxMass} кг.`]);
+  if (it.energyGiven != null) rows.push(['Даёт энергии', it.energyGiven]);
+  if (it.energyCost != null) rows.push(['Расход энергии', `${it.energyCost} ед.`]);
+  if (it.passiveModules != null) rows.push(['Пассивных модулей', it.passiveModules]);
+  if (it.utilizationBonus != null) rows.push(['Утилизация', `+${it.utilizationBonus}`]);
+  if (it.firepower != null) rows.push(['Огневая мощь', it.firepower]);
+  if (it.damagePass != null) rows.push(['Пропускает урон', `${it.damagePass}%`]);
+  if (it.difficulty != null) rows.push(['Сложность', it.difficulty]);
 
-    if (Array.isArray(it.passiveSkills) && it.passiveSkills.length) {
-      const box = el('div', 'perk-block');
-      box.appendChild(el('h3', null, 'Пассивные навыки'));
-      it.passiveSkills.forEach((ps) => {
-        const line = el('p');
-        const b = el('b', `rarity-${ps.rarity || 'common'}`, ps.name);
-        line.appendChild(b);
-        line.appendChild(document.createTextNode(` — ${ps.effect}`));
-        box.appendChild(line);
-      });
-      main.appendChild(box);
-    }
+  rows.forEach(([l, v]) => box.appendChild(statRow(l, v)));
 
-    if (it.activeSkill) {
-      const box = el('div', 'perk-block');
-      box.appendChild(el('h3', null, 'Активный навык'));
-      if (it.activeSkill.activation) box.appendChild(el('p', null, it.activeSkill.activation));
-      if (it.activeSkill.effect) box.appendChild(el('p', null, it.activeSkill.effect));
-      main.appendChild(box);
-    }
+  const res = resistancesBlock(it.resistances);
+  if (res) box.appendChild(res);
+  return box;
+}
 
-    if (Array.isArray(it.loot) && it.loot.length) {
-      const box = el('div', 'perk-block');
-      box.appendChild(el('h3', null, 'Содержимое'));
-      it.loot.forEach((l) => {
-        box.appendChild(statRow(`${l.name} (${l.rarity || '—'})`, `${l.chance}%`));
-      });
-      main.appendChild(box);
-    }
+async function renderItem(key, id) {
+  const app = $('#app');
+  app.replaceChildren();
 
-    if (it.stats && typeof it.stats === 'object') {
-      const box = el('div', 'perk-block');
-      box.appendChild(el('h3', null, 'Характеристики оружия'));
-      const s = it.stats;
+  if (!SAFE_ID.test(id)) return renderNotFound();
+
+  let sections = [];
+  try { sections = await loadSections(); } catch { return renderNotFound(); }
+  const sec = sections.find((s) => s.key === key);
+  if (!sec) return renderNotFound();
+
+  let it;
+  try { it = await loadItem(key, id); } catch { return renderNotFound(); }
+
+  document.title = `${it.name} — Crossout Mobile Wiki`;
+
+  const crumbs = el('div', 'breadcrumbs');
+  const homeLink = el('a', null, 'Главная'); homeLink.href = '#/';
+  const secLink = el('a', null, sec.title); secLink.href = `#/${key}`;
+  crumbs.appendChild(homeLink);
+  crumbs.appendChild(document.createTextNode(' / '));
+  crumbs.appendChild(secLink);
+  crumbs.appendChild(document.createTextNode(' / '));
+  crumbs.appendChild(document.createTextNode(it.name));
+  app.appendChild(crumbs);
+
+  app.appendChild(el('h1', `page-title rarity-${it.rarity || 'common'}`, it.name));
+
+  const layout = el('div', 'detail-layout');
+  const main = el('div', 'detail-main');
+
+  if (it.image || it.logo) {
+    const img = el('img', 'detail-img');
+    img.src = driveImg(it.image || it.logo, 600);
+    img.alt = it.name;
+    img.loading = 'lazy';
+    main.appendChild(img);
+  }
+
+  if (it.description) {
+    const p = el('p', 'detail-desc');
+    p.appendChild(linkify(it.description));
+    main.appendChild(p);
+  }
+
+  if (it.history) {
+    const hist = el('div', 'perk-block');
+    hist.appendChild(el('h3', null, 'История'));
+    const p = el('p');
+    p.appendChild(linkify(it.history));
+    hist.appendChild(p);
+    main.appendChild(hist);
+  }
+
+  const perk = perkBlock(it.perk);
+  if (perk) main.appendChild(perk);
+
+  const feats = featuresBlock(it.features);
+  if (feats) main.appendChild(feats);
+
+  if (it.source) {
+    const s = el('p', 'detail-desc');
+    s.appendChild(el('b', null, 'Место получения: '));
+    s.appendChild(document.createTextNode(it.source));
+    main.appendChild(s);
+  }
+
+  if (Array.isArray(it.acquisition)) {
+    const box = el('div', 'perk-block');
+    box.appendChild(el('h3', null, 'Способ получения'));
+    const ul = el('ul', 'features');
+    it.acquisition.forEach((x) => { const li = el('li'); li.appendChild(linkify(x)); ul.appendChild(li); });
+    box.appendChild(ul);
+    main.appendChild(box);
+  }
+
+  if (Array.isArray(it.usage)) {
+    const box = el('div', 'perk-block');
+    box.appendChild(el('h3', null, 'Применение'));
+    const ul = el('ul', 'features');
+    it.usage.forEach((x) => { const li = el('li'); li.appendChild(linkify(x)); ul.appendChild(li); });
+    box.appendChild(ul);
+    main.appendChild(box);
+  }
+
+  if (it.audio) {
+    const audio = el('audio', 'audio-player');
+    audio.controls = true;
+    audio.preload = 'none';
+    audio.src = it.audio;
+    main.appendChild(audio);
+  }
+
+  if (Array.isArray(it.passiveSkills) && it.passiveSkills.length) {
+    const box = el('div', 'perk-block');
+    box.appendChild(el('h3', null, 'Пассивные навыки'));
+    it.passiveSkills.forEach((ps) => {
+      const line = el('p');
+      const b = el('b', `rarity-${ps.rarity || 'common'}`, ps.name);
+      line.appendChild(b);
+      line.appendChild(document.createTextNode(` — ${ps.effect}`));
+      box.appendChild(line);
+    });
+    main.appendChild(box);
+  }
+
+  if (it.activeSkill) {
+    const box = el('div', 'perk-block');
+    box.appendChild(el('h3', null, 'Активный навык'));
+    if (it.activeSkill.activation) box.appendChild(el('p', null, it.activeSkill.activation));
+    if (it.activeSkill.effect) box.appendChild(el('p', null, it.activeSkill.effect));
+    main.appendChild(box);
+  }
+
+  if (Array.isArray(it.loot) && it.loot.length) {
+    const box = el('div', 'perk-block');
+    box.appendChild(el('h3', null, 'Содержимое'));
+    it.loot.forEach((l) => {
+      box.appendChild(statRow(`${l.name} (${l.rarity || '—'})`, `${l.chance}%`));
+    });
+    main.appendChild(box);
+  }
+
+  if (it.stats && typeof it.stats === 'object') {
+    const box = el('div', 'perk-block');
+    box.appendChild(el('h3', null, 'Характеристики оружия'));
+    const s = it.stats;
     if (s.fireRate != null) box.appendChild(statRow('Скорострельность', s.fireRate));
     if (s.maxRange != null) box.appendChild(statRow('Максимальная дальность', `${s.maxRange} м`));
     if (s.reload != null) box.appendChild(statRow('Перезарядка', `${s.reload} с`));
@@ -642,4 +642,80 @@
   layout.appendChild(main);
   layout.appendChild(buildInfobox(it));
   app.appendChild(layout);
+}
+
+function renderNotFound() {
+  const app = $('#app');
+  app.replaceChildren();
+  document.title = 'Не найдено — Crossout Mobile Wiki';
+  app.appendChild(el('h1', 'page-title', 'Страница не найдена'));
+  const back = el('a', 'btn', '← На главную');
+  back.href = '#/';
+  app.appendChild(back);
+}
+
+/* ---------- Роутинг ---------- */
+async function route() {
+  closeDrawer();
+  const hash = location.hash.slice(1) || '/';
+  const parts = hash.split('/').filter(Boolean);
+  const [key, id] = parts;
+
+  try {
+    if (!key) return await renderHome();
+    if (key === 'support') return await renderSupportPage();
+    if (key === 'author') return await renderAuthorPage();
+    if (key && !id) return await renderSection(key);
+    return await renderItem(key, id);
+  } catch {
+    renderNotFound();
   }
+}
+
+/* ---------- Бургер ---------- */
+function closeDrawer() {
+  const d = $('#drawer');
+  const btn = $('#burgerBtn');
+  if (d) d.hidden = true;
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+function openDrawer() {
+  const d = $('#drawer');
+  const btn = $('#burgerBtn');
+  if (d) d.hidden = false;
+  if (btn) btn.setAttribute('aria-expanded', 'true');
+}
+
+function fillDrawerSections() {
+  const box = $('#drawerSections');
+  box.replaceChildren();
+  state.sections.forEach((s) => {
+    const a = el('a', null, s.title);
+    a.href = `#/${s.key}`;
+    box.appendChild(a);
+  });
+}
+
+function initUI() {
+  closeDrawer();
+  $('#burgerBtn').addEventListener('click', () => {
+    const d = $('#drawer');
+    if (d.hidden) openDrawer(); else closeDrawer();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeDrawer();
+  });
+}
+
+window.addEventListener('hashchange', route);
+window.addEventListener('DOMContentLoaded', async () => {
+  initUI();
+  try {
+    await loadSections();
+    fillDrawerSections();
+    await buildLinkIndex();
+  } catch { /* sections.json ещё не создан */ }
+  route();
+});
+
+})();
