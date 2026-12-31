@@ -1,14 +1,10 @@
 {
   "items": [
-    {
-      "id": "founders",
-      "name": "Основатели",
-      "image": "1usKjkchShqyWGxizOVBOSDrqJcZqH-Mp"
-    },
-    {
-      "id": "scavengers",
-      "name": "Мусорщики",
-      "image": "1LlXm5CMiu8yPFUspNtgoWtiOSvYEzpK8"
-    }
+    { "id": "founders", "name": "Основатели", "image": "1usKjkchShqyWGxizOVBOSDrqJcZqH-Mp" },
+    { "id": "scavengers", "name": "Мусорщики", "image": "1LlXm5CMiu8yPFUspNtgoWtiOSvYEzpK8" },
+    { "id": "beshenye", "name": "Бешеные", "image": "1_l5u_4dWMSNZRrmCoZffMNa2_MwhKhlc" },
+    { "id": "zatmenie", "name": "Затмение", "image": "1MpXeLK5GJmm_qcD1wDATNRlHhReYbIXp" },
+    { "id": "opustoshiteli", "name": "Опустошители", "image": "1hUeh1DgsweNwAuIA4Mdc5psnSvqJaiyn" },
+    { "id": "ognepoklonniki", "name": "Огнепоклонники", "image": "1sR4RBqIKXAHc0b0gPT5frbf4N4aGNZVT" }
   ]
 }
