@@ -31,6 +31,9 @@ html[data-theme="light"] {
   --link-yellow: #a56b00;
 }
 
+/* ГЛАВНОЕ ИСПРАВЛЕНИЕ: hidden всегда побеждает */
+[hidden] { display: none !important; }
+
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
 body {
